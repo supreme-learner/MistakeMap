@@ -11,7 +11,8 @@ public record QuestionSummary(
         String difficulty,
         String answerType,
         List<String> options,
-        boolean generatedByAi
+        boolean generatedByAi,
+        boolean studentOnly
 ) {
 
     public static QuestionSummary from(Question question) {
@@ -24,7 +25,8 @@ public record QuestionSummary(
                 question.getDifficulty(),
                 question.getAnswerType(),
                 question.getOptions(),
-                question.isGeneratedByAi()
+                question.isGeneratedByAi(),
+                question.isStudentOnly()
         );
     }
 }

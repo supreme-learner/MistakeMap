@@ -25,11 +25,13 @@ function buildQuery(params = {}) {
   return query ? `?${query}` : ''
 }
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? ''
+
 async function request(path, { method = 'GET', body, headers = {} } = {}) {
   const requestHeaders = { Accept: 'application/json', ...headers }
   const init = {
     method,
-    credentials: 'same-origin',
+    credentials: 'include',
     headers: requestHeaders,
   }
 
@@ -40,7 +42,7 @@ async function request(path, { method = 'GET', body, headers = {} } = {}) {
 
   let response
   try {
-    response = await fetch(path, init)
+    response = await fetch(API_BASE + path, init)
   } catch {
     throw new ApiError({
       status: 0,
@@ -230,5 +232,22 @@ export function generateAiQuestionVariant(courseId, questionId, studentId) {
       method: 'POST',
       body: { studentId },
     },
+  )
+}
+
+export function getPracticeWeaknesses() {
+  return request('/api/v1/students/me/practice/weaknesses')
+}
+
+export function generatePracticeQuestions(count = 3) {
+  return request(`/api/v1/students/me/practice/generate?count=${count}`, {
+    method: 'POST',
+  })
+}
+
+export function markPracticeSolved(questionId) {
+  return request(
+    `/api/v1/students/me/practice/${encodeURIComponent(String(questionId))}/solved`,
+    { method: 'POST' },
   )
 }

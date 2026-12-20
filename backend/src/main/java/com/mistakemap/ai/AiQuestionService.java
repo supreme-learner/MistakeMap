@@ -127,7 +127,6 @@ public class AiQuestionService {
     ) {
         Course course = courseService.requireOwnedCourse(teacher, courseId);
         Question baseQuestion = questionRepository.findById(questionId)
-                .filter(question -> question.getVisibility() == QuestionVisibility.RESTRICTED)
                 .filter(question -> courseId.equals(question.getCourseId()))
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
@@ -146,11 +145,9 @@ public class AiQuestionService {
             );
         }
 
-        StudentPerformanceResponse performance = performanceService
-                .describeStudentForTeacher(teacher, studentId);
-        List<Attempt> recentAttempts = attemptRepository.findRecentVisibleToTeacherForStudent(
+        StudentPerformanceResponse performance = performanceService.describe(student);
+        List<Attempt> recentAttempts = attemptRepository.findRecentByStudentId(
                 studentId,
-                teacher.getId(),
                 PageRequest.of(0, RECENT_ATTEMPT_LIMIT)
         );
         String userPrompt = buildUserPrompt(
@@ -177,7 +174,6 @@ public class AiQuestionService {
     ) {
         courseService.requireOwnedCourse(teacher, context.courseId());
         Question baseQuestion = questionRepository.findById(context.questionId())
-                .filter(question -> question.getVisibility() == QuestionVisibility.RESTRICTED)
                 .filter(question -> context.courseId().equals(question.getCourseId()))
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
@@ -229,6 +225,7 @@ public class AiQuestionService {
                 baseQuestion.getId(),
                 context.studentId(),
                 true,
+                false,
                 draft.rationale()
         );
         variant.addTargetMisconception(misconception);

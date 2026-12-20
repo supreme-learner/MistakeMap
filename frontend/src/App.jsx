@@ -16,6 +16,9 @@ import {
   getMe,
   getMyProfile,
   getMemoryBriefing,
+  getPracticeWeaknesses,
+  generatePracticeQuestions,
+  markPracticeSolved,
   getTeacherMisconceptionAnalytics,
   listAdaptiveQuestions,
   submitAttempt,
@@ -966,6 +969,21 @@ function StudentWorkspace({ student, onUnauthorized }) {
     error: null,
   })
   const [masteryState, setMasteryState] = useState(() => emptyMasteryState())
+  const [practiceStatus, setPracticeStatus] = useState('idle')
+  const [practiceWeaknesses, setPracticeWeaknesses] = useState([])
+  const [practiceQuestions, setPracticeQuestions] = useState([])
+  const [practiceError, setPracticeError] = useState(null)
+  const [activePracticeQuestion, setActivePracticeQuestion] = useState(null)
+  const [practiceDraft, setPracticeDraft] = useState(() => ({
+    answer: '',
+    reasoning: '',
+    confidence: 3,
+  }))
+  const [practiceSubmitState, setPracticeSubmitState] = useState({
+    status: 'idle',
+    message: '',
+    fieldErrors: {},
+  })
 
   useEffect(() => {
     activeRef.current = true
@@ -1359,6 +1377,88 @@ function StudentWorkspace({ student, onUnauthorized }) {
     }
   }
 
+  async function loadPracticeWeaknesses() {
+    setPracticeStatus('loading')
+    setPracticeError(null)
+    try {
+      const data = await getPracticeWeaknesses()
+      if (!activeRef.current) return
+      setPracticeWeaknesses(Array.isArray(data) ? data : [])
+      setPracticeStatus('success')
+      setPracticeQuestions([])
+      setActivePracticeQuestion(null)
+    } catch (error) {
+      if (!activeRef.current) return
+      if (error?.status === 401) {
+        onUnauthorized()
+        return
+      }
+      setPracticeError(messageFor(error, 'Could not load weaknesses.'))
+      setPracticeStatus('error')
+    }
+  }
+
+  async function generatePractice() {
+    if (practiceStatus === 'loading') return
+    setPracticeStatus('loading')
+    setPracticeError(null)
+    try {
+      const result = await generatePracticeQuestions(3)
+      if (!activeRef.current) return
+      setPracticeWeaknesses(Array.isArray(result.weaknesses) ? result.weaknesses : [])
+      const questions = Array.isArray(result.questions) ? result.questions : []
+      setPracticeQuestions(questions)
+      if (questions.length > 0) {
+        setActivePracticeQuestion(questions[0])
+        setPracticeDraft({ answer: '', reasoning: '', confidence: 3 })
+      } else {
+        setActivePracticeQuestion(null)
+      }
+      setPracticeStatus('success')
+    } catch (error) {
+      if (!activeRef.current) return
+      if (error?.status === 401) {
+        onUnauthorized()
+        return
+      }
+      setPracticeError(messageFor(error, 'Could not generate practice questions.'))
+      setPracticeStatus('error')
+    }
+  }
+
+  async function handlePracticeSubmit() {
+    if (!activePracticeQuestion || practiceSubmitState.status === 'submitting') return
+    const answer = practiceDraft.answer.trim()
+    const reasoning = practiceDraft.reasoning.trim()
+    if (!answer || !reasoning) {
+      setPracticeSubmitState({
+        status: 'error',
+        message: 'Add an answer and a short reasoning note before submitting.',
+        fieldErrors: {},
+      })
+      return
+    }
+    // Record solved: after answering, mark the weakness as worked on
+    try {
+      await markPracticeSolved(activePracticeQuestion.id)
+      if (!activeRef.current) return
+      setPracticeSubmitState({ status: 'success', message: 'Answered. Weakness updated.', fieldErrors: {} })
+      setPracticeQuestions(practiceQuestions.filter((q) => q.id !== activePracticeQuestion.id))
+      setActivePracticeQuestion(
+        practiceQuestions.length > 1 ? practiceQuestions.find((q) => q.id !== activePracticeQuestion.id) : null
+      )
+      setPracticeDraft({ answer: '', reasoning: '', confidence: 3 })
+      loadPracticeWeaknesses()
+    } catch (error) {
+      if (!activeRef.current) return
+      setPracticeSubmitState({
+        status: 'error',
+        message: messageFor(error, 'Could not record practice answer.'),
+        fieldErrors: fieldErrorsFor(error),
+      })
+    }
+  }
+
   async function handleRecallMemory() {
     if (memory.status === 'loading') {
       return
@@ -1466,6 +1566,17 @@ function StudentWorkspace({ student, onUnauthorized }) {
         >
           My profile
         </button>
+        <button
+          type="button"
+          className={`dash-tab ${activeTab === 'practice' ? 'dash-tab-active' : ''}`}
+          onClick={() => {
+            setActiveTab('practice')
+            loadPracticeWeaknesses()
+          }}
+          aria-pressed={activeTab === 'practice'}
+        >
+          Practise weaknesses
+        </button>
       </nav>
 
       {activeTab === 'dashboard' && (
@@ -1487,6 +1598,120 @@ function StudentWorkspace({ student, onUnauthorized }) {
             </>
           )}
         </>
+      )}
+
+      {activeTab === 'practice' && (
+        <section className="card practice-card" aria-labelledby="practice-title">
+          <div className="card-heading">
+            <div>
+              <p className="eyebrow">Practise your weaknesses</p>
+              <h2 id="practice-title">Weakness-based AI practice</h2>
+            </div>
+          </div>
+          {practiceStatus === 'loading' && (
+            <div className="state-block state-loading state-compact" role="status">
+              <span className="spinner" aria-hidden="true" />
+              Loading weaknesses…
+            </div>
+          )}
+          {practiceError && (
+            <div className="form-error" role="alert">
+              <p>{practiceError}</p>
+            </div>
+          )}
+          {practiceStatus !== 'loading' && practiceQuestions.length === 0 && practiceWeaknesses.length > 0 && (
+            <>
+              <p className="card-note">
+                {practiceWeaknesses.length} confirmed weakness{'s'} found.
+                Generate AI practice questions for your weakest topics.
+              </p>
+              <button
+                type="button"
+                className="button button-primary"
+                onClick={generatePractice}
+                disabled={practiceStatus === 'loading'}
+              >
+                {practiceStatus === 'loading' ? 'Generating…' : 'Generate practice questions'}
+              </button>
+            </>
+          )}
+          {practiceStatus !== 'loading' && practiceWeaknesses.length === 0 && practiceQuestions.length === 0 && (
+            <div className="state-block state-empty state-compact">
+              <p>No confirmed weaknesses yet. Answer questions and confirm misconceptions first.</p>
+            </div>
+          )}
+          {practiceQuestions.length > 0 && (
+            <>
+              <h3>Practice question</h3>
+              <div className="practice-question-card">
+                <p>{activePracticeQuestion?.prompt}</p>
+                <form className="practice-answer-form" onSubmit={(e) => {
+                  e.preventDefault()
+                  handlePracticeSubmit()
+                }}>
+                  <div className="field">
+                    <label htmlFor="practice-answer">Your answer</label>
+                    <textarea
+                      id="practice-answer"
+                      value={practiceDraft.answer}
+                      onChange={(e) => setPracticeDraft({ ...practiceDraft, answer: e.target.value })}
+                      rows={3}
+                      disabled={practiceSubmitState.status === 'submitting'}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="practice-reasoning">Reasoning</label>
+                    <textarea
+                      id="practice-reasoning"
+                      value={practiceDraft.reasoning}
+                      onChange={(e) => setPracticeDraft({ ...practiceDraft, reasoning: e.target.value })}
+                      rows={3}
+                      disabled={practiceSubmitState.status === 'submitting'}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="practice-confidence">Confidence</label>
+                    <select
+                      id="practice-confidence"
+                      value={String(practiceDraft.confidence)}
+                      onChange={(e) => setPracticeDraft({ ...practiceDraft, confidence: Number(e.target.value) })}
+                      disabled={practiceSubmitState.status === 'submitting'}
+                    >
+                      <option value="1">1</option>
+                      <option value="2">2</option>
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                    </select>
+                  </div>
+                  <button
+                    type="submit"
+                    className="button button-primary"
+                    disabled={practiceSubmitState.status === 'submitting'}
+                  >
+                    {practiceSubmitState.status === 'submitting' ? 'Submitting…' : 'Submit & mark weakness worked on'}
+                  </button>
+                  {practiceSubmitState.status === 'error' && (
+                    <div className="form-error" role="alert">
+                      <p>{practiceSubmitState.message}</p>
+                    </div>
+                  )}
+                  {practiceSubmitState.status === 'success' && (
+                    <div className="banner banner-info" role="status">
+                      <p>{practiceSubmitState.message}</p>
+                    </div>
+                  )}
+                </form>
+              </div>
+              {activePracticeQuestion && (
+                <div className="practice-meta">
+                  <span className="meta-tag">Topic: {activePracticeQuestion.primaryMisconceptionKey}</span>
+                  <span className="meta-tag">Difficulty: {activePracticeQuestion.difficulty}</span>
+                </div>
+              )}
+            </>
+          )}
+        </section>
       )}
 
       {activeTab === 'profile' && (

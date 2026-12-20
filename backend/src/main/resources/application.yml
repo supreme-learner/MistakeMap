@@ -1,5 +1,10 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:10000}
+  servlet:
+    session:
+      cookie:
+        same-site: none
+        secure: true
 
 spring:
   application:

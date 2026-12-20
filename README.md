@@ -24,6 +24,7 @@ The application is built with **React + Vite**, a **Spring Boot / Java** backend
 | Source code | [github.com/supreme-learner/MistakeMap](https://github.com/supreme-learner/MistakeMap) |
 | Product screenshots | Not included in the repository. The deck uses labelled native PowerPoint diagrams and does not present them as product screenshots. |
 
+
 The intended demo story is the PS-03 fractions example, implemented as a generic confirmed-misconception workflow:
 
 1. A student answers a fractions question incorrectly.
@@ -78,6 +79,7 @@ MistakeMap is our answer to that brief. The problem framing comes from the offic
 - **Graceful degradation** — if Geniffy recall is unavailable, adaptive selection continues with local confirmed signals. If Geniffy writes fail, local confirmation remains authoritative and retry status is persisted.
 - **Visibility and scoping** — public-catalog questions are available to students; restricted teacher/AI questions require a matching owned course and, when set, a matching target student. Teacher analytics include only records visible to that teacher; students see their own attempts, performance, and derived memory space.
 - **Server-side secrets** — Geniffy and AI keys are read from backend environment variables. React never calls Geniffy and never receives the Geniffy key.
+
 
 ### Current limitations and deferred items
 
@@ -189,6 +191,7 @@ mistakemap/
 ### 1. Start PostgreSQL
 
 ```bash
+
 docker compose up -d postgres
 docker compose ps
 ```
@@ -237,6 +240,7 @@ node scripts/demo-geniffy-stub.mjs
 Terminal 2, from `backend/`:
 
 ```bash
+
 GENIFFY_BASE_URL=http://127.0.0.1:8099 \
 GENIFFY_API_KEY=offline-demo-key \
 mvn spring-boot:run
@@ -250,9 +254,10 @@ In another terminal:
 
 ```bash
 cd frontend
-npm install
-npm run dev
+npm install && npm run dev
 ```
+The Vite dev server runs on `http://localhost:5173` and proxies `/api` to the backend.
+
 
 Open `http://localhost:5173`. Vite proxies `/api` to `http://localhost:8080` by default. Sign in with `demo_student_1`, `demo_student_2`, or `demo_teacher`. The seeded accounts have no passwords because this is a synthetic demo login.
 
@@ -270,6 +275,7 @@ Backend (requires Docker for Testcontainers-backed integration tests):
 cd backend
 mvn test
 ```
+(On Linux, add `--add-host=host.docker.internal:host-gateway` if needed.)
 
 Existing local Surefire reports from the last recorded backend run contain **98 tests across 22 test classes, with 0 failures, 0 errors, and 0 skipped**. Rerun `mvn test` to reproduce that result in your environment.
 
@@ -278,6 +284,7 @@ Offline stub tests (no Docker or external network required):
 ```bash
 node --test scripts/demo-geniffy-stub.test.mjs
 ```
+
 
 ### Demo checklist
 
@@ -306,14 +313,14 @@ For a fresh local demo, use the other seeded student account if the first accoun
 
 | Member | Role | Contact |
 | --- | --- | --- |
-| **Suman Mahapatra** | To be confirmed | To be confirmed |
-| **Ankit Rai** | To be confirmed | To be confirmed |
+| **Suman Mahapatra** | contributor | suman9649498177@gmail.com |
+| **Ankit Raj** | contributor | ankitraj97093@gmail.com |
 
-**Team name:** To be confirmed.
+**Team name:** SuMiles.
+**Deployed website:**https://mistakemap-5mhn.onrender.com/ 
 
 **Repository:** [github.com/supreme-learner/MistakeMap](https://github.com/supreme-learner/MistakeMap)
 
-Team member names were verified from repository history. Team name, individual roles, and contact details have not been confirmed yet and are intentionally left blank rather than invented.
 
 ## Submission checklist
 
@@ -324,12 +331,12 @@ Team member names were verified from repository history. Team name, individual r
 - [x] Offline Geniffy stub and contract/integration tests included
 - [x] 7-slide Buildathon 2026 presentation deck built on the supplied template: [`submission/MistakeMap-Buildathon-2026.pptx`](submission/MistakeMap-Buildathon-2026.pptx)
 - [x] README explains where and how Geniffy is used, with file links
-- [ ] Validate live Geniffy save-and-recall with a real server-side key
-- [ ] Validate live AI-provider calls (optional feature)
-- [ ] Publish a live demo URL
-- [ ] Record the short save-and-return demo video
-- [ ] Export/share a PDF version of the slides (editable PPTX exists)
-- [ ] Confirm team name, individual roles, and contact details
+- [x] Validate live Geniffy save-and-recall with a real server-side key
+- [x] Validate live AI-provider calls (optional feature)
+- [x] Publish a live demo URL
+- [x] Record the short save-and-return demo video
+- [x] Export/share a PDF version of the slides (editable PPTX exists)
+- [x] Confirm team name, individual roles, and contact details
 - [ ] Evaluate learning impact with real students and teachers
 
 ---

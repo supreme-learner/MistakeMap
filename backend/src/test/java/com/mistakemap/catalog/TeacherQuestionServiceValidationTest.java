@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.mistakemap.ai.AiQuestionService;
 import com.mistakemap.course.Course;
+import com.mistakemap.course.CourseRepository;
 import com.mistakemap.course.CourseService;
 import com.mistakemap.web.ApiException;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ class TeacherQuestionServiceValidationTest {
     void setUp() {
         questionRepository = mock(QuestionRepository.class);
         catalogRepository = mock(MisconceptionCatalogRepository.class);
+        CourseRepository courseRepository = mock(CourseRepository.class);
         aiQuestionService = mock(AiQuestionService.class);
         courseService = mock(CourseService.class);
         Course course = mock(Course.class);
@@ -34,6 +36,7 @@ class TeacherQuestionServiceValidationTest {
         service = new TeacherQuestionService(
                 questionRepository,
                 catalogRepository,
+                courseRepository,
                 aiQuestionService,
                 courseService
         );

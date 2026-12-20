@@ -22,6 +22,7 @@ public record TeacherQuestionResponse(
         Long parentQuestionId,
         Long targetStudentId,
         boolean generatedByAi,
+        boolean studentOnly,
         String aiRationale
 ) {
 
@@ -46,6 +47,7 @@ public record TeacherQuestionResponse(
                 question.getParentQuestionId(),
                 question.getTargetStudentId(),
                 question.isGeneratedByAi(),
+                question.isStudentOnly(),
                 question.getAiRationale()
         );
     }
